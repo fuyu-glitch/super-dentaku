@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>あまりの出る電卓</title>
+    <style>
+        body {
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            background-color: #f0f3f6;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .calculator {
+            background-color: #333;
+            padding: 20px;
+            border-radius: 20px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+            width: 320px;
+        }
+        /* 電卓の画面部分 */
+        .display-container {
+            background-color: #222;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: right;
+            min-height: 80px;
+        }
+        .formula {
+            color: #888;
+            font-size: 16px;
+            margin: 0 0 5px 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .current-input {
+            color: #fff;
+            font-size: 28px; /* 「あまり」が入ってもはみ出しにくいよう少し小さめに調整 */
+            font-weight: bold;
+            margin: 0;
+            word-wrap: break-word;
+        }
+        /* ボタンのグリッド配置 */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+        button {
+            border: none;
+            padding: 18px 0;
+            font-size: 20px;
+            font-weight: bold;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: opacity 0.1s, transform 0.1s;
+            user-select: none;
+            aspect-ratio: 1; /* 正円にする */
+        }
+        button:active {
+            transform: scale(0.95);
+            opacity: 0.8;
+        }
+        /* ボタンの色分け */
+        .btn-number {
+            background-color: #555;
+            color: white;
+        }
+        .btn-operator {
+            background-color: #ff9f0a;
+            color: white;
+            font-size: 24px;
+        }
+        .btn-operator.active {
+            background-color: white;
+            color: #ff9f0a;
+        }
+        .btn-utility {
+            background-color: #a5a5a5;
+            color: black;
+        }
+        .btn-equal {
+            background-color: #ff9f0a;
+            color: white;
+            font-size: 24px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="calculator">
+    <!-- 画面 -->
+    <div class="display-container">
+        <p class="formula" id="formula">&nbsp;</p>
+        <p class="current-input" id="display">0</p>
+    </div>
+
+    <!-- ボタン -->
+    <div class="grid">
+        <!-- 1行目 -->
+        <button class="btn-utility" onclick="clearAll()">AC</button>
+        <button class="btn-utility" style="visibility: hidden;"></button>
+        <button class="btn-operator" id="btn-multiply" onclick="setOperator('×')">×</button>
+        <button class="btn-operator" id="btn-divide" onclick="setOperator('÷')">÷</button>
+
+        <!-- 2行目 -->
+        <button class="btn-number" onclick="appendNumber(7)">7</button>
+        <button class="btn-number" onclick="appendNumber(8)">8</button>
+        <button class="btn-number" onclick="appendNumber(9)">9</button>
+        <button class="btn-utility" style="visibility: hidden;"></button>
+
+        <!-- 3行目 -->
+        <button class="btn-number" onclick="appendNumber(4)">4</button>
+        <button class="btn-number" onclick="appendNumber(5)">5</button>
+        <button class="btn-number" onclick="appendNumber(6)">6</button>
+        <button class="btn-utility" style="visibility: hidden;"></button>
+
+        <!-- 4行目 -->
+        <button class="btn-number" onclick="appendNumber(1)">1</button>
+        <button class="btn-number" onclick="appendNumber(2)">2</button>
+        <button class="btn-number" onclick="appendNumber(3)">3</button>
+        <button class="btn-utility" style="visibility: hidden;"></button>
+
+        <!-- 5行目 -->
+        <button class="btn-number" style="grid-column: span 2; border-radius: 30px; aspect-ratio: auto;" onclick="appendNumber(0)">0</button>
+        <button class="btn-utility" style="visibility: hidden;"></button>
+        <button class="btn-equal" onclick="calculate()">=</button>
+    </div>
+</div>
+
+<script>
+    let firstValue = '';      // 1つ目の数字
+    let currentInput = '0';   // 現在入力中の数字
+    let operator = '';        // 選択された演算子 (× または ÷)
+    let isResetDisplay = false; // 次に数字を押したときに画面をリセットするか
+
+    const displayElement = document.getElementById('display');
+    const formulaElement = document.getElementById('formula');
+
+    // 数字ボタンを押したとき
+    function appendNumber(num) {
+        if (currentInput === '0' || isResetDisplay) {
+            currentInput = String(num);
+            isResetDisplay = false;
+        } else {
+            // 文字数制限（画面からはみ出さないよう10桁まで）
+            if (currentInput.length < 10) {
+                currentInput += num;
+            }
+        }
+        updateDisplay();
+    }
+
+    // 演算子（× or ÷）ボタンを押したとき
+    function setOperator(op) {
+        firstValue = currentInput;
+        operator = op;
+        isResetDisplay = true;
+        
+        // 演算子ボタンの視覚的アクティブ化
+        document.getElementById('btn-multiply').classList.remove('active');
+        document.getElementById('btn-divide').classList.remove('active');
+        if (op === '×') document.getElementById('btn-multiply').classList.add('active');
+        if (op === '÷') document.getElementById('btn-divide').classList.add('active');
+
+        formulaElement.innerText = `${firstValue} ${operator}`;
+    }
+
+    // イコールを押したとき
+    function calculate() {
+        if (!operator || firstValue === '') return;
+
+        const v1 = parseInt(firstValue, 10);
+        const v2 = parseInt(currentInput, 10);
+        let resultString = '';
+
+        if (operator === '×') {
+            const result = v1 * v2;
+            resultString = String(result);
+            formulaElement.innerText = `${v1} × ${v2} =`;
+            currentInput = resultString;
+        } 
+        else if (operator === '÷') {
+            if (v2 === 0) {
+                resultString = 'エラー (0割)';
+                formulaElement.innerText = `${v1} ÷ ${v2} =`;
+                currentInput = '0';
+            } else {
+                const quotient = Math.floor(v1 / v2);
+                const remainder = v1 % v2;
+                
+                formulaElement.innerText = `${v1} ÷ ${v2} =`;
+                if (remainder === 0) {
+                    resultString = `${quotient}`;
+                } else {
+                    resultString = `${quotient} あまり ${remainder}`; // 「あまり」に変更
+                }
+                // 次の計算のために、内部的な数値は「商」にしておく
+                currentInput = String(quotient);
+            }
+        }
+
+        displayElement.innerText = resultString;
+        
+        // 状態のクリア
+        operator = '';
+        firstValue = '';
+        isResetDisplay = true;
+        document.getElementById('btn-multiply').classList.remove('active');
+        document.getElementById('btn-divide').classList.remove('active');
+    }
+
+    // AC（オールクリア）を押したとき
+    function clearAll() {
+        firstValue = '';
+        currentInput = '0';
+        operator = '';
+        isResetDisplay = false;
+        formulaElement.innerHTML = '&nbsp;';
+        document.getElementById('btn-multiply').classList.remove('active');
+        document.getElementById('btn-divide').classList.remove('active');
+        updateDisplay();
+    }
+
+    // 画面の数値を更新
+    function updateDisplay() {
+        displayElement.innerText = currentInput;
+    }
+</script>
+
+</body>
+</html>
